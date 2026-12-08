@@ -34,6 +34,7 @@ import (
 	"mcon/internal/metrics"
 	"mcon/internal/service"
 	"mcon/internal/store"
+	"mcon/internal/version"
 	testui "mcon/web/test"
 )
 
@@ -260,7 +261,11 @@ func (a *API) ready(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) version(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"version": a.Version})
+	info := version.About()
+	if a.Version != "" {
+		info.Version = a.Version
+	}
+	writeJSON(w, http.StatusOK, info)
 }
 
 func (a *API) metrics(w http.ResponseWriter, r *http.Request) {

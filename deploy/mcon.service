@@ -12,8 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 [Unit]
-Description=M-Con mail connector
+Description=M-Con mail connector (Penguin Power Communication)
 Documentation=file:/usr/local/share/doc/mcon
+Documentation=https://ppc.at
+Documentation=https://github.com/WPreier/M-Con
 After=network-online.target
 Wants=network-online.target
 

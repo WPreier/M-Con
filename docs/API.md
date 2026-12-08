@@ -78,6 +78,8 @@ Unterdrückte Empfänger werden mit 202 und `state: blocked` angenommen. Ein Tre
 
 Bearer-Token: `Authorization: Bearer <admin.token>`. Ohne Token erreichbar sind nur `/healthz`, `/readyz` und `/version`. `/metrics` verlangt den Token.
 
+`GET /version` liefert SemVer plus Hersteller- und Co-Autor-Angaben (`vendor`, `owner`, `address`, `phone`, `email`, `web`, `uid`, `co_author`, `co_author_email`).
+
 - `GET /admin/v1/messages?state=&client=&limit=`
 - `GET /admin/v1/messages/{id}`
 - `GET /admin/v1/messages/{id}/eml`

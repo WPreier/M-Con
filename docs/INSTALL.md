@@ -83,7 +83,7 @@ sudo install -d -m 0755 /usr/local/src
 cd /usr/local/src
 sudo git clone https://github.com/WPreier/M-Con.git
 cd M-Con
-git checkout v0.2.0   # oder ein neuerer Tag
+git checkout v0.2.1   # oder ein neuerer Tag
 
 v=$(tr -d ' \r\n' < VERSION)
 go build -ldflags "-X mcon/internal/version.Version=$v" -o mcon ./cmd/mcon
@@ -93,7 +93,7 @@ go build -ldflags "-X mcon/internal/version.Version=$v" -o mcon-ctl ./cmd/mcon-c
 ./mcon-ctl -version
 ```
 
-Beide Befehle müssen die gleiche SemVer ausgeben (z. B. `0.2.0`).
+Beide Befehle müssen die gleiche SemVer ausgeben (z. B. `0.2.1`).
 
 Optional Tests vor dem Deploy:
 
@@ -137,7 +137,7 @@ Entstehende Pfade:
 ```bash
 sudo install -m 0755 mcon mcon-ctl /usr/local/bin/
 sudo install -d -m 0755 /usr/local/share/doc/mcon
-sudo install -m 0644 docs/*.md README.md CHANGELOG.md /usr/local/share/doc/mcon/
+sudo install -m 0644 docs/*.md README.md CHANGELOG.md AUTHORS.md NOTICE LICENSE /usr/local/share/doc/mcon/
 sudo cp deploy/mcon.service /etc/systemd/system/mcon.service
 sudo systemctl daemon-reload
 ```

@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+### Added
+
+- Manufacturer identity (Penguin Power Communication / Ing. Wolfgang Preier: address, phone, email, web, UID) in `AUTHORS.md`, `NOTICE`, README, and `GET /version`.
+- Co-author credit for Cursor (`cursoragent@cursor.com`) in vendor metadata and docs.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

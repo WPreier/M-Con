@@ -43,8 +43,16 @@ go test ./...
 
 Lokaler Echtversand per SMTP: [docs/TESTING.md](docs/TESTING.md) und `scripts/local-mail-test.sh`.
 
+## Hersteller
+
+**Penguin Power Communication** — Ing. Wolfgang Preier  
+Sportplatzgasse 3, 7441 Pilgersdorf, Österreich  
+Tel. [+43 664 8585826](tel:+436648585826) · E-Mail [preier@ppc.at](mailto:preier@ppc.at) · Web [https://ppc.at](https://ppc.at)  
+
+Co-Autor: Cursor (AI coding assistant). Details: [AUTHORS.md](AUTHORS.md), [NOTICE](NOTICE).
+
 ## Lizenz
 
-M-Con steht unter der [Apache License 2.0](LICENSE) (Open Source). Copyright 2026 Wolfgang Preier. Siehe auch [NOTICE](NOTICE).
+M-Con steht unter der [Apache License 2.0](LICENSE) (Open Source). Copyright 2026 Ing. Wolfgang Preier / Penguin Power Communication. Siehe auch [NOTICE](NOTICE).
 
-Version `0.2.0`. Conventional Commits (`feat`, `fix`, `BREAKING CHANGE`) prüft `scripts/hooks/commit-msg`.
+Version `0.2.1`. Conventional Commits (`feat`, `fix`, `BREAKING CHANGE`) prüft `scripts/hooks/commit-msg`.

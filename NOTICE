@@ -1,6 +1,21 @@
 M-Con
-Copyright 2026 Wolfgang Preier
+Copyright 2026 Ing. Wolfgang Preier / Penguin Power Communication
 
-This product includes software developed by Wolfgang Preier.
+Hersteller:
+  Penguin Power Communication
+  Inhaber: Ing. Wolfgang Preier
+  Sportplatzgasse 3
+  7441 Pilgersdorf
+  Österreich
+  Telefon: +43 664 8585826
+  E-Mail: preier@ppc.at
+  Web: https://ppc.at
+  UID: ATU44653709
+
+Co-Author:
+  Cursor (AI coding assistant) <cursoragent@cursor.com>
+
+This product includes software developed by Wolfgang Preier / Penguin Power Communication,
+with implementation assistance from Cursor.
 Licensed under the Apache License, Version 2.0.
 See the LICENSE file for the full license text.
