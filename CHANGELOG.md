@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-09
+
+### Fixed
+
+- Require Go **1.26.1+** so CI `govulncheck` clears known stdlib advisories fixed after 1.26.0 (`net/url`, `crypto/x509`, …).
+
 ## [0.2.2] - 2026-12-09
 
 ### Added
