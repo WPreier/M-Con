@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-09
+
+### Fixed
+
+- Pin Go to **1.27.4** in `go.mod` so CI installs the same patched toolchain that `govulncheck` clears locally.
+
 ## [0.2.5] - 2026-12-09
 
 ### Fixed

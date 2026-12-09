@@ -57,4 +57,4 @@ Co-Autor: Cursor (AI coding assistant). Details: [AUTHORS.md](AUTHORS.md), [NOTI
 
 M-Con steht unter der [Apache License 2.0](LICENSE) (Open Source). Copyright 2026 Ing. Wolfgang Preier / Penguin Power Communication. Siehe auch [NOTICE](NOTICE).
 
-Version `0.2.5`. Conventional Commits (`feat`, `fix`, `BREAKING CHANGE`) prüft `scripts/hooks/commit-msg`.
+Version `0.2.6`. Conventional Commits (`feat`, `fix`, `BREAKING CHANGE`) prüft `scripts/hooks/commit-msg`.
