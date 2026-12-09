@@ -36,3 +36,15 @@ jobs:
           go build -ldflags "-X mcon/internal/version.Version=$v" -o /tmp/mcon-ctl ./cmd/mcon-ctl
           test "$(/tmp/mcon -version)" = "$v"
           test "$(/tmp/mcon-ctl -version)" = "$v"
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - name: security report
+        run: scripts/security-report.sh --stdout

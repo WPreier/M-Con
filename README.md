@@ -43,6 +43,8 @@ go test ./...
 
 Lokaler Echtversand per SMTP: [docs/TESTING.md](docs/TESTING.md) und `scripts/local-mail-test.sh`.
 
+Sicherheit, Krypto-Inventar (HMAC, TLS, RSA/ECDSA-Migrationspfad) und wiederholbarer Report: [docs/SECURITY.md](docs/SECURITY.md), `scripts/security-report.sh`.
+
 ## Hersteller
 
 **Penguin Power Communication** — Ing. Wolfgang Preier  
@@ -55,4 +57,4 @@ Co-Autor: Cursor (AI coding assistant). Details: [AUTHORS.md](AUTHORS.md), [NOTI
 
 M-Con steht unter der [Apache License 2.0](LICENSE) (Open Source). Copyright 2026 Ing. Wolfgang Preier / Penguin Power Communication. Siehe auch [NOTICE](NOTICE).
 
-Version `0.2.1`. Conventional Commits (`feat`, `fix`, `BREAKING CHANGE`) prüft `scripts/hooks/commit-msg`.
+Version `0.2.2`. Conventional Commits (`feat`, `fix`, `BREAKING CHANGE`) prüft `scripts/hooks/commit-msg`.

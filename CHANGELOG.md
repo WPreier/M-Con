@@ -22,6 +22,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-09
+
+### Added
+
+- Security program: `docs/SECURITY.md` (crypto inventory, RSA/ECDSA migration path), `scripts/security-report.sh`, CI `security` job, Dependabot for Go modules and Actions.
+
+### Changed
+
+- Upgraded `modernc.org/sqlite` to v1.64.0 (Go toolchain directive 1.26); refreshed transitive `modernc.org/libc` / `golang.org/x/sys`.
+
 ## [0.2.1] - 2026-12-08
 
 ### Added

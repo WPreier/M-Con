@@ -112,6 +112,10 @@ insecure_skip_verify: true   # nur bei self-signed / lokalem Cert
 
 Schema und Port müssen zum laufenden Listener passen (`http` ↔ `tls.enabled: false`, `https` ↔ `tls.enabled: true`).
 
+## Sicherheit
+
+Wiederholbarer Report (Krypto-Kurzlage + `govulncheck` + Modulgraph): `scripts/security-report.sh` — Details in [SECURITY.md](SECURITY.md).
+
 ## Versionierung
 
 `scripts/hooks/commit-msg` prüft Conventional Commits gegen `VERSION` und den Changelog. Aktivieren, ohne das Repo zu verändern, mit `git config core.hooksPath scripts/hooks`. `scripts/bump-version.sh patch|minor|major` schreibt die nächste Nummer.
