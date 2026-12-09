@@ -68,7 +68,7 @@ Gleiches gilt für die Konfiguration: `-config` bzw. `MCON_CONFIG`.
 ## Voraussetzungen
 
 - Linux mit systemd
-- Go gemäß `go.mod` (aktuell **1.26.1+**) auf der Build-Maschine (oder CI)
+- Go gemäß `go.mod` (aktuell **1.26.2+**) auf der Build-Maschine (oder CI)
 - Root-Rechte für Installation und Unit
 - Ausgehender Netzzugang zum gewählten Mail-Provider (SMTP/API)
 - Optional: lokales Ollama (z. B. auf ppclmt2 unter `http://127.0.0.1:11434`) für Spam-Checks
@@ -83,7 +83,7 @@ sudo install -d -m 0755 /usr/local/src
 cd /usr/local/src
 sudo git clone https://github.com/WPreier/M-Con.git
 cd M-Con
-git checkout v0.2.3   # oder ein neuerer Tag
+git checkout v0.2.4   # oder ein neuerer Tag
 
 v=$(tr -d ' \r\n' < VERSION)
 go build -ldflags "-X mcon/internal/version.Version=$v" -o mcon ./cmd/mcon
@@ -93,7 +93,7 @@ go build -ldflags "-X mcon/internal/version.Version=$v" -o mcon-ctl ./cmd/mcon-c
 ./mcon-ctl -version
 ```
 
-Beide Befehle müssen die gleiche SemVer ausgeben (z. B. `0.2.3`).
+Beide Befehle müssen die gleiche SemVer ausgeben (z. B. `0.2.4`).
 
 Optional Tests vor dem Deploy:
 

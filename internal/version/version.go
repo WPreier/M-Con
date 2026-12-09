@@ -17,4 +17,4 @@ package version
 
 // Version is the semantic version of this build.
 // The default matches the repository VERSION file for development builds.
-var Version = "0.2.3"
+var Version = "0.2.4"
