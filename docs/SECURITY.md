@@ -103,7 +103,7 @@ Direkte Module (`go.mod`):
 
 Transitive (Auszug): `modernc.org/libc`, `modernc.org/mathutil`, `modernc.org/memory`, `github.com/google/uuid`, `golang.org/x/sys`, `golang.org/x/exp` — kommen über SQLite/Toolchain; Status über `go list -m all` und `govulncheck`.
 
-Stdlib (`crypto/*`, `net/http`, `database/sql`, …) wird mit der **Go-Toolchain** aktualisiert. `go.mod` verlangt mindestens **Go 1.26.2** (Fixes für bekannte `net/url`-/`crypto/tls`-/`crypto/x509`-Advisories). CI nutzt `check-latest: true`; Build-Hosts entsprechend halten.
+Stdlib (`crypto/*`, `net/http`, `database/sql`, …) wird mit der **Go-Toolchain** aktualisiert. `go.mod` verlangt mindestens **Go 1.27.0** (enthält die Stdlib-Security-Fixes der 1.26.x-Patchreihe). CI nutzt `check-latest: true`; Build-Hosts entsprechend halten. Nach Go-Point-Releases: `scripts/security-report.sh` erneut fahren.
 
 ## Report-Inhalt
 

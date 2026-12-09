@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-09
+
+### Fixed
+
+- Raise Go floor to **1.27.0+** so `govulncheck` matches a toolchain that already includes the 1.26.3+ stdlib security fixes.
+
 ## [0.2.4] - 2026-12-09
 
 ### Fixed
