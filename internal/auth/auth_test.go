@@ -41,10 +41,10 @@ func (m *memNonce) UseNonce(ctx context.Context, client, nonce string, expires t
 func TestHMACAndReplay(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)
 	body := []byte(`{"subject":"hi"}`)
-	secret := "test-hmac-secret-value"
+	secret := "test-only-hmac-secret-value-32-bytes"
 	ts := strconv.FormatInt(now.Unix(), 10)
 	nonce := "nonce-1234"
-	sig := Sign(secret, Canonical("POST", "/v1/messages", ts, nonce, body))
+	sig := Sign(secret, CanonicalV2("website", "POST", "/v1/messages", ts, nonce, "idem", body))
 	a := &Authenticator{
 		Now:      func() time.Time { return now },
 		Window:   time.Minute,
@@ -59,9 +59,21 @@ func TestHMACAndReplay(t *testing.T) {
 	}
 	h := http.Header{}
 	h.Set(HeaderKey, "website")
+	h.Set(HeaderSignatureVersion, "2")
+	h.Set(HeaderIdempotency, "idem")
 	h.Set(HeaderTimestamp, ts)
 	h.Set(HeaderNonce, nonce)
 	h.Set(HeaderSignature, sig)
+	h.Set(HeaderIdempotency, "modified")
+	if _, err := a.VerifyRequest(context.Background(), "POST", "/v1/messages", h, body); err != ErrUnauthorized {
+		t.Fatal("modified idempotency accepted")
+	}
+	h.Set(HeaderIdempotency, "idem")
+	h.Set(HeaderSignatureVersion, "1")
+	if _, err := a.VerifyRequest(context.Background(), "POST", "/v1/messages", h, body); err != ErrUnauthorized {
+		t.Fatal("legacy version accepted")
+	}
+	h.Set(HeaderSignatureVersion, "2")
 	if id, err := a.VerifyRequest(context.Background(), "POST", "/v1/messages", h, body); err != nil || id != "website" {
 		t.Fatalf("verify %s %v", id, err)
 	}
@@ -76,7 +88,7 @@ func TestHMACAndReplay(t *testing.T) {
 	old := strconv.FormatInt(now.Add(-2*time.Minute).Unix(), 10)
 	h.Set(HeaderTimestamp, old)
 	h.Set(HeaderNonce, "nonce-9999")
-	h.Set(HeaderSignature, Sign(secret, Canonical("POST", "/v1/messages", old, "nonce-9999", body)))
+	h.Set(HeaderSignature, Sign(secret, CanonicalV2("website", "POST", "/v1/messages", old, "nonce-9999", "idem", body)))
 	if _, err := a.VerifyRequest(context.Background(), "POST", "/v1/messages", h, body); err != ErrUnauthorized {
 		t.Fatalf("window %v", err)
 	}

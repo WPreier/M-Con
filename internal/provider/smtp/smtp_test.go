@@ -75,7 +75,7 @@ func TestPlaintextRemoteRejected(t *testing.T) {
 func TestTLSConfigInsecureSkipVerify(t *testing.T) {
 	c := &Client{Host: "smtp.internal.example", InsecureSkipVerify: true}
 	cfg := c.tlsConfig()
-	if !cfg.InsecureSkipVerify || cfg.ServerName != "smtp.internal.example" {
+	if cfg.InsecureSkipVerify || cfg.ServerName != "smtp.internal.example" {
 		t.Fatalf("%+v", cfg)
 	}
 	c2 := &Client{Host: "smtp.example.com"}

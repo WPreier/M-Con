@@ -20,18 +20,47 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
 	"mcon/internal/provider"
 )
 
-// Do sends one request and returns the status, body, and headers.
-func Do(ctx context.Context, client *http.Client, method, url string, headers map[string]string, body []byte) (int, []byte, http.Header, error) {
+// ValidateEndpoint allows verified HTTPS and explicitly selected literal-loopback HTTP.
+func ValidateEndpoint(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || u.User != nil || u.Fragment != "" {
+		return fmt.Errorf("invalid outbound endpoint")
+	}
+	if u.Scheme == "https" {
+		return nil
+	}
+	ip := net.ParseIP(u.Hostname())
+	if u.Scheme == "http" && ip != nil && ip.IsLoopback() {
+		return nil
+	}
+	return fmt.Errorf("outbound endpoint requires HTTPS or literal loopback")
+}
+
+// NoRedirectClient copies the supplied client, preserving transport and timeout.
+func NoRedirectClient(client *http.Client) *http.Client {
 	if client == nil {
 		client = http.DefaultClient
 	}
+	c := *client
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &c
+}
+
+// Do sends one request and returns the status, body, and headers.
+func Do(ctx context.Context, client *http.Client, method, url string, headers map[string]string, body []byte) (int, []byte, http.Header, error) {
+	if err := ValidateEndpoint(url); err != nil {
+		return 0, nil, nil, err
+	}
+	client = NoRedirectClient(client)
 	req, err := http.NewRequestWithContext(ctx, method, url, bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, nil, err

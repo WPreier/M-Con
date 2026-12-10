@@ -165,7 +165,8 @@ func (o Options) signed(ctx context.Context, method, path string, body []byte, i
 	req.Header.Set(auth.HeaderKey, o.KeyID)
 	req.Header.Set(auth.HeaderTimestamp, ts)
 	req.Header.Set(auth.HeaderNonce, nonce)
-	req.Header.Set(auth.HeaderSignature, auth.Sign(o.HMACSecret, auth.Canonical(method, path, ts, nonce, body)))
+	req.Header.Set(auth.HeaderSignatureVersion, "2")
+	req.Header.Set(auth.HeaderSignature, auth.Sign(o.HMACSecret, auth.CanonicalV2(o.KeyID, method, path, ts, nonce, idem, body)))
 	if idem != "" {
 		req.Header.Set(auth.HeaderIdempotency, idem)
 	}

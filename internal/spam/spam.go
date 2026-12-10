@@ -114,6 +114,9 @@ func (p *Pipeline) Evaluate(ctx context.Context, in Input) (Decision, error) {
 	if !cfg.Enabled {
 		return Decide(cfg, nil, nil), nil
 	}
+	if (cfg.Mode == "openrouter" || cfg.Mode == "failover") && !cfg.AllowExternalContent {
+		return Decision{Action: "block", Engine: "policy", Reason: "external content processing not authorized"}, nil
+	}
 	if ctx.Err() != nil {
 		return Decision{}, ctx.Err()
 	}

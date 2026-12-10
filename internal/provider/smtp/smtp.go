@@ -18,9 +18,11 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"fmt"
 	"net"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -34,7 +36,8 @@ type Client struct {
 	Host                  string
 	Port                  int
 	TLSMode               string
-	InsecureSkipVerify    bool
+	InsecureSkipVerify    bool // Deprecated: rejected by Send.
+	CABundle              string
 	Username              string
 	Password              string
 	HELO                  string
@@ -43,14 +46,28 @@ type Client struct {
 
 func (c *Client) tlsConfig() *tls.Config {
 	return &tls.Config{
-		ServerName:         c.Host,
-		MinVersion:         tls.VersionTLS12,
-		InsecureSkipVerify: c.InsecureSkipVerify, //nolint:gosec // optional for internal/expired SMTP certs
+		ServerName: c.Host,
+		MinVersion: tls.VersionTLS12,
 	}
 }
 
 // Send submits the archived RFC822 bytes.
 func (c *Client) Send(ctx context.Context, msg message.Outbound) (provider.Result, error) {
+	if c.InsecureSkipVerify {
+		return provider.Result{}, provider.Permanent("smtp", "certificate verification cannot be disabled", 0)
+	}
+	cfg := c.tlsConfig()
+	if c.CABundle != "" {
+		pem, err := os.ReadFile(c.CABundle)
+		roots := x509.NewCertPool()
+		if err != nil || !roots.AppendCertsFromPEM(pem) {
+			return provider.Result{}, provider.Permanent("smtp", "invalid private CA bundle", 0)
+		}
+		cfg.RootCAs = roots
+	}
+	if c.TLSMode != "none" && c.TLSMode != "tls" && c.TLSMode != "starttls" {
+		return provider.Result{}, provider.Permanent("smtp", "invalid TLS mode", 0)
+	}
 	if c.TLSMode == "none" && !loopback(c.Host) {
 		return provider.Result{}, provider.Permanent("smtp", "plaintext SMTP is only allowed to a loopback host", 0)
 	}
@@ -68,7 +85,7 @@ func (c *Client) Send(ctx context.Context, msg message.Outbound) (provider.Resul
 	var conn net.Conn
 	var err error
 	if c.TLSMode == "tls" {
-		conn, err = tls.DialWithDialer(&net.Dialer{Timeout: timeout}, "tcp", addr, c.tlsConfig())
+		conn, err = tls.DialWithDialer(&net.Dialer{Timeout: timeout}, "tcp", addr, cfg)
 	} else {
 		conn, err = d.DialContext(dialCtx, "tcp", addr)
 	}
@@ -93,7 +110,7 @@ func (c *Client) Send(ctx context.Context, msg message.Outbound) (provider.Resul
 		if err := cmd(w, r, "STARTTLS"); err != nil {
 			return provider.Result{}, err
 		}
-		tlsConn := tls.Client(conn, c.tlsConfig())
+		tlsConn := tls.Client(conn, cfg)
 		if err := tlsConn.Handshake(); err != nil {
 			return provider.Result{}, provider.Transient("smtp", err.Error(), 0)
 		}

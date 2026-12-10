@@ -138,6 +138,7 @@ type Breaker struct {
 
 // Spam configures Ollama, OpenRouter, and the timeout policy.
 type Spam struct {
+	AllowExternalContent bool `yaml:"allow_external_content"`
 	Enabled    bool       `yaml:"enabled"`
 	Mode       string     `yaml:"mode"`
 	Timeout    Duration   `yaml:"timeout"`
@@ -177,6 +178,7 @@ type Provider struct {
 	Port                   int      `yaml:"port"`
 	TLSMode                string   `yaml:"tls_mode"`
 	TLSInsecureSkipVerify  bool     `yaml:"tls_insecure_skip_verify"`
+	TLSCABundle            string   `yaml:"tls_ca_bundle"`
 	Username               string   `yaml:"username"`
 	HELO                   string   `yaml:"helo"`
 	BaseURL                string   `yaml:"base_url"`
@@ -613,6 +615,9 @@ func Validate(c Config, s Secrets) error {
 		}
 	}
 	if c.Spam.Enabled && (c.Spam.Mode == "failover" || c.Spam.Mode == "openrouter") {
+		if !c.Spam.AllowExternalContent {
+			add("external spam processing requires explicit allow_external_content")
+		}
 		if strings.TrimSpace(s.Spam.OpenRouter.APIKey) == "" {
 			add("secrets spam.openrouter.api_key is required when openrouter is used")
 		}
@@ -644,6 +649,9 @@ func Validate(c Config, s Secrets) error {
 		sec := s.Providers[name]
 		switch p.Type {
 		case "smtp":
+			if p.TLSInsecureSkipVerify {
+				add("provider %s cannot disable certificate verification", name)
+			}
 			if p.Host == "" || p.Port < 1 || p.Port > 65535 {
 				add("provider %s smtp host and port are required", name)
 			}
@@ -709,8 +717,8 @@ func Validate(c Config, s Secrets) error {
 			add("client name %q is invalid", name)
 		}
 		sec, ok := s.Clients[name]
-		if !ok || len(strings.TrimSpace(sec.HMACSecret)) < 16 {
-			add("client %s requires secrets.clients.%s.hmac_secret of at least 16 characters", name, name)
+		if !ok || len(strings.TrimSpace(sec.HMACSecret)) < 32 {
+			add("client %s requires secrets.clients.%s.hmac_secret of at least 32 bytes", name, name)
 		}
 		if len(cl.AllowedFrom) == 0 {
 			add("client %s allowed_from must not be empty", name)
@@ -736,8 +744,8 @@ func Validate(c Config, s Secrets) error {
 			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 				add("client %s webhook_url must be an http(s) URL", name)
 			}
-			if len(strings.TrimSpace(sec.WebhookSecret)) < 16 {
-				add("client %s webhook_url requires webhook_secret of at least 16 characters", name)
+			if len(strings.TrimSpace(sec.WebhookSecret)) < 32 {
+				add("client %s webhook_url requires webhook_secret of at least 32 bytes", name)
 			}
 		}
 	}
@@ -822,7 +830,7 @@ func Local(dir string) (Config, Secrets) {
 	sec := Secrets{
 		Admin: AdminSecret{Token: "test-admin-token-value"},
 		Clients: map[string]ClientSecret{
-			"website": {HMACSecret: "test-hmac-secret-value"},
+			"website": {HMACSecret: "test-only-hmac-secret-value-32-bytes"},
 		},
 		Providers: map[string]ProviderSecret{},
 	}

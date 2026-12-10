@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"mcon/internal/provider"
+	"mcon/internal/provider/httpx"
 )
 
 // Token is an access token and its expiry.
@@ -53,9 +54,10 @@ func Refresh(ctx context.Context, client *http.Client, tokenURL, clientID, secre
 }
 
 func post(ctx context.Context, client *http.Client, tokenURL string, form url.Values) (Token, error) {
-	if client == nil {
-		client = http.DefaultClient
+	if err := httpx.ValidateEndpoint(tokenURL); err != nil {
+		return Token{}, err
 	}
+	client = httpx.NoRedirectClient(client)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL, strings.NewReader(form.Encode()))
 	if err != nil {
 		return Token{}, err

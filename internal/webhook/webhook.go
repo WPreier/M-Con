@@ -19,6 +19,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"mcon/internal/provider/httpx"
 	"encoding/hex"
 	"encoding/json"
 	"io"
@@ -102,10 +103,11 @@ func (d *Dispatcher) deliver(ctx context.Context, row store.Webhook, now time.Ti
 	req.Header.Set("X-MCon-Event", row.Event)
 	req.Header.Set("X-MCon-Signature", Sign(secret, body))
 	req.Header.Set("X-MCon-Timestamp", strconv.FormatInt(now.Unix(), 10))
-	client := d.HTTP
-	if client == nil {
-		client = http.DefaultClient
+	if err := httpx.ValidateEndpoint(url); err != nil {
+		d.fail(ctx, row, now, "invalid webhook endpoint")
+		return
 	}
+	client := httpx.NoRedirectClient(d.HTTP)
 	res, err := client.Do(req)
 	if err != nil {
 		d.fail(ctx, row, now, err.Error())

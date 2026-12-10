@@ -176,7 +176,7 @@ func (a *App) Reload() error {
 		return err
 	}
 	cur := a.snapshot().Config
-	if cfg.Server.PublicAddr != cur.Server.PublicAddr || cfg.Server.AdminAddr != cur.Server.AdminAddr {
+	if cfg.Server.PublicAddr != cur.Server.PublicAddr || cfg.Server.AdminAddr != cur.Server.AdminAddr || cfg.Server.TLS != cur.Server.TLS {
 		return errors.New("listen addresses cannot change without a restart")
 	}
 	next := buildRegistry(cfg, sec)

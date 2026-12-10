@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-10
+
+### Security
+- Shared HMAC v2 request contract with tannbru; no legacy signature fallback.
+- Mandatory nonce store; retain nonce throughout accepted timestamp window.
+- Stronger secret length, SMTP certificate verification, outbound transport restrictions and explicit external spam-processing consent (see remediation document).
+
 ## [0.2.6] - 2026-12-09
 
 ### Fixed

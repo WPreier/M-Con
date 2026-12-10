@@ -36,6 +36,8 @@ const (
 	HeaderNonce = "X-MCon-Nonce"
 	// HeaderSignature is the hex HMAC-SHA256 signature.
 	HeaderSignature = "X-MCon-Signature"
+	// HeaderSignatureVersion selects the explicit request MAC format.
+	HeaderSignatureVersion = "X-MCon-Signature-Version"
 	// HeaderIdempotency is the required idempotency key.
 	HeaderIdempotency = "Idempotency-Key"
 )
@@ -63,6 +65,12 @@ func Canonical(method, path, timestamp, nonce string, body []byte) string {
 	return strings.ToUpper(method) + "\n" + path + "\n" + timestamp + "\n" + nonce + "\n" + hex.EncodeToString(sum[:])
 }
 
+// CanonicalV2 binds the request to its key, version and idempotency context.
+func CanonicalV2(keyID, method, path, timestamp, nonce, idem string, body []byte) string {
+	sum := sha256.Sum256(body)
+	return strings.Join([]string{"mcon-request-v2", keyID, strings.ToUpper(method), path, timestamp, nonce, idem, hex.EncodeToString(sum[:])}, "\n")
+}
+
 // Sign returns the hex HMAC-SHA256 of canonical.
 func Sign(secret, canonical string) string {
 	mac := hmac.New(sha256.New, []byte(secret))
@@ -87,11 +95,20 @@ func (a *Authenticator) VerifyRequest(ctx context.Context, method, path string, 
 	ts := strings.TrimSpace(header.Get(HeaderTimestamp))
 	nonce := strings.TrimSpace(header.Get(HeaderNonce))
 	sig := strings.TrimSpace(header.Get(HeaderSignature))
+	idem := header.Get(HeaderIdempotency)
+	if header.Get(HeaderSignatureVersion) != "2" || a.Nonces == nil || strings.ContainsAny(keyID+path, "\r\n") || (idem != "" && !ValidIdempotencyKey(idem)) || (method == "POST" && path == "/v1/messages" && idem == "") {
+		return "", ErrUnauthorized
+	}
+	for _, name := range []string{HeaderKey, HeaderTimestamp, HeaderNonce, HeaderSignature, HeaderSignatureVersion, HeaderIdempotency} {
+		if len(header.Values(name)) > 1 {
+			return "", ErrUnauthorized
+		}
+	}
 	if keyID == "" || ts == "" || nonce == "" || sig == "" || a.Secret == nil {
 		return "", ErrUnauthorized
 	}
 	secret, ok := a.Secret(keyID)
-	if !ok || secret == "" {
+	if !ok || len(secret) < 32 {
 		return "", ErrUnauthorized
 	}
 	if !validNonce(nonce) {
@@ -116,17 +133,20 @@ func (a *Authenticator) VerifyRequest(ctx context.Context, method, path string, 
 	if delta > window {
 		return "", ErrUnauthorized
 	}
-	if !Verify(secret, Canonical(method, path, ts, nonce, body), sig) {
+	if !Verify(secret, CanonicalV2(keyID, method, path, ts, nonce, idem, body), sig) {
 		return "", ErrUnauthorized
 	}
 	ttl := a.NonceTTL
 	if ttl <= 0 {
 		ttl = 10 * time.Minute
 	}
-	if a.Nonces != nil {
-		if err := a.Nonces.UseNonce(ctx, keyID, nonce, now.Add(ttl)); err != nil {
-			return "", ErrUnauthorized
-		}
+	expires := now.Add(ttl)
+	// Keep the nonce beyond the latest accepted timestamp (inclusive).
+	if limit := time.Unix(unix, 0).Add(window).Add(time.Second); limit.After(expires) {
+		expires = limit
+	}
+	if err := a.Nonces.UseNonce(ctx, keyID, nonce, expires); err != nil {
+		return "", ErrUnauthorized
 	}
 	return keyID, nil
 }
