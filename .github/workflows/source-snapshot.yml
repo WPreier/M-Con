@@ -1,0 +1,35 @@
+name: Source snapshot and remediation diagnostics
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Archive exact tracked source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p snapshot
+          git archive --format=zip --prefix=M-Con/ -o snapshot/M-Con-source.zip "$GITHUB_SHA"
+          git rev-parse HEAD > snapshot/commit.txt
+          git rev-parse HEAD^{tree} > snapshot/tree.txt
+          git ls-tree -r HEAD > snapshot/tree-manifest.txt
+          (cd snapshot && sha256sum M-Con-source.zip commit.txt tree.txt tree-manifest.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: M-Con-source-${{ github.sha }}
+          path: snapshot/
+          if-no-files-found: error
+          retention-days: 7
