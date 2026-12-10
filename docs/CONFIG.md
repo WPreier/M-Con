@@ -23,7 +23,10 @@ limitations under the License.
 
 - `server.admin_addr` muss Loopback sein. Liegt `server.public_addr` nicht auf Loopback, ist TLS Pflicht.
 - SMTP mit `tls_mode: none` ist nur zu `127.0.0.1`, `::1` oder `localhost` gültig. Fernstrecke nutzt `starttls` oder `tls`.
-- Interne/abgelaufene SMTP-Zertifikate: `providers.items.<name>.tls_insecure_skip_verify: true` (nur SMTP; Standard `false`).
+- `tls_insecure_skip_verify: true` wird abgelehnt. Interne CAs über `tls_ca_bundle` (PEM) am SMTP-Provider.
+- Abgelaufenes SMTP-Zertifikat: `tls_allow_expired: true`. Kette und Hostname bleiben geprüft, nur das Ablaufdatum wird übergangen. Ein noch nicht gültiges Zertifikat gilt nicht. Ein gestohlenes, aber abgelaufenes Schlüsselpaar würde damit noch akzeptiert. Liegt dasselbe Zertifikat bytegenau in `tls_ca_bundle`, gilt es auch ohne CA-Bit, sofern der Name passt. `tls_server_name` setzt den geprüften Namen, wenn `host` eine IP ist.
+- OpenRouter/externe Spam-Prüfung nur mit `spam.allow_external_content: true`.
+- HMAC- und Webhook-Secrets mindestens 32 Byte.
 - Jeder Client braucht `allowed_from` und ein HMAC-Secret von mindestens 16 Zeichen. Das Admin-Token ebenfalls.
 - `spam.mode` ist `failover`, `ollama` oder `openrouter`. `on_timeout` und `on_error` sind `send` oder `block`.
 - OpenRouter braucht `secrets.spam.openrouter.api_key`, sobald der Modus es verwendet. Ollama spricht `spam.ollama.base_url` (auf ppclmt2 typisch `http://127.0.0.1:11434`).

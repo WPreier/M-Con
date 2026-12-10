@@ -83,7 +83,7 @@ sudo install -d -m 0755 /usr/local/src
 cd /usr/local/src
 sudo git clone https://github.com/WPreier/M-Con.git
 cd M-Con
-git checkout v0.2.6   # oder ein neuerer Tag
+git checkout v0.2.8   # oder ein neuerer Tag
 
 v=$(tr -d ' \r\n' < VERSION)
 go build -ldflags "-X mcon/internal/version.Version=$v" -o mcon ./cmd/mcon
@@ -93,7 +93,7 @@ go build -ldflags "-X mcon/internal/version.Version=$v" -o mcon-ctl ./cmd/mcon-c
 ./mcon-ctl -version
 ```
 
-Beide Befehle müssen die gleiche SemVer ausgeben (z. B. `0.2.6`).
+Beide Befehle müssen die gleiche SemVer ausgeben (z. B. `0.2.8`). Clients müssen HMAC v2 sprechen (kein v1).
 
 Optional Tests vor dem Deploy:
 
@@ -358,6 +358,8 @@ Beliebige andere Pfade sind erlaubt, solange der Prozess die Dateien lesen kann.
 | Public ohne TLS abgelehnt | Public-Addr nicht Loopback → TLS Pflicht |
 | Spam/OpenRouter-Fehler | `spam.openrouter.api_key` in `secrets.yaml` setzen oder Mode anpassen |
 | `mcon-ctl`: `unknown command -config` | Binary älter als die Flag-vor-Befehl-Unterstützung; neu bauen/installieren, oder `mcon-ctl health -config ~/mcon-ctl.yaml` |
-| SMTP: `certificate has expired or is not yet valid` | Internes/abgelaufenes Relay-Zertifikat → in `mcon.yaml` beim SMTP-Provider `tls_insecure_skip_verify: true` setzen und neu laden/restart |
+| SMTP: `certificate has expired` | Beim SMTP-Provider `tls_allow_expired: true` setzen und neu starten. Kette und Name bleiben geprüft. Ist `host` eine IP, `tls_server_name` auf den Zertifikatsnamen setzen. `tls_insecure_skip_verify` verhindert den Start |
+| SMTP: selbstsigniert, ohne CA-Bit | Dasselbe Zertifikat nach `tls_ca_bundle` legen. Mit `tls_allow_expired` gilt es bytegenau, wenn der Name passt |
+| SMTP: unbekannte CA oder Zertifikat noch nicht gültig | `tls_ca_bundle` setzen oder das Zertifikat erneuern. `tls_allow_expired` gilt nicht für ein noch nicht gültiges Zertifikat |
 
 Weiterführend: [OPERATIONS.md](OPERATIONS.md), [CONFIG.md](CONFIG.md), [API.md](API.md), [TESTING.md](TESTING.md).

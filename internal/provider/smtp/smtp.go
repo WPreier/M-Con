@@ -19,7 +19,10 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"bytes"
 	"encoding/base64"
+	"encoding/pem"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -37,6 +40,8 @@ type Client struct {
 	Port                  int
 	TLSMode               string
 	InsecureSkipVerify    bool // Deprecated: rejected by Send.
+	AllowExpired          bool // Verify chain and name; ignore an already expired certificate.
+	ServerName            string
 	CABundle              string
 	Username              string
 	Password              string
@@ -44,11 +49,128 @@ type Client struct {
 	Timeout               time.Duration
 }
 
-func (c *Client) tlsConfig() *tls.Config {
-	return &tls.Config{
-		ServerName: c.Host,
+func (c *Client) serverName() string {
+	if c.ServerName != "" {
+		return c.ServerName
+	}
+	return c.Host
+}
+
+func (c *Client) tlsConfig() (*tls.Config, error) {
+	name := c.serverName()
+	cfg := &tls.Config{
+		ServerName: name,
 		MinVersion: tls.VersionTLS12,
 	}
+	var roots *x509.CertPool
+	var pinned [][]byte
+	if c.CABundle != "" {
+		pemBytes, err := os.ReadFile(c.CABundle)
+		roots = x509.NewCertPool()
+		if err != nil || !roots.AppendCertsFromPEM(pemBytes) {
+			return nil, provider.Permanent("smtp", "invalid private CA bundle", 0)
+		}
+		cfg.RootCAs = roots
+		pinned = pemCertificates(pemBytes)
+	}
+	if c.AllowExpired {
+		// The standard verifier rejects expiry before any callback runs.
+		// Skip it, then verify the chain and the server name ourselves.
+		cfg.InsecureSkipVerify = true
+		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+			return verifyPeerAllowingExpired(rawCerts, name, roots, pinned)
+		}
+	}
+	return cfg, nil
+}
+
+func pemCertificates(pemBytes []byte) [][]byte {
+	var out [][]byte
+	for len(pemBytes) > 0 {
+		var block *pem.Block
+		block, pemBytes = pem.Decode(pemBytes)
+		if block == nil {
+			break
+		}
+		if block.Type == "CERTIFICATE" {
+			out = append(out, block.Bytes)
+		}
+	}
+	return out
+}
+
+// verifyPeerAllowingExpired checks the peer chain and hostname. If the chain
+// is only invalid because the leaf has expired, it is checked again at the
+// last second the leaf was valid. A certificate that is present byte-for-byte
+// in the CA bundle is trusted as well, including after expiry, when its name
+// matches. A certificate that is not yet valid still fails.
+func verifyPeerAllowingExpired(rawCerts [][]byte, host string, roots *x509.CertPool, pinned [][]byte) error {
+	if len(rawCerts) == 0 {
+		return errors.New("smtp: no peer certificate")
+	}
+	certs := make([]*x509.Certificate, 0, len(rawCerts))
+	for _, asn1Data := range rawCerts {
+		cert, err := x509.ParseCertificate(asn1Data)
+		if err != nil {
+			return err
+		}
+		certs = append(certs, cert)
+	}
+	leaf := certs[0]
+	intermediates := x509.NewCertPool()
+	for _, cert := range certs[1:] {
+		intermediates.AddCert(cert)
+	}
+	opts := x509.VerifyOptions{
+		Roots:         roots,
+		Intermediates: intermediates,
+		DNSName:       host,
+		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+	}
+	now := time.Now()
+	opts.CurrentTime = now
+	_, err := leaf.Verify(opts)
+	if err == nil {
+		return nil
+	}
+	if now.Before(leaf.NotBefore) {
+		return err
+	}
+	if now.After(leaf.NotAfter) && certificateExpired(err) {
+		when := leaf.NotAfter.Add(-time.Second)
+		if !when.After(leaf.NotBefore) {
+			when = leaf.NotBefore
+		}
+		opts.CurrentTime = when
+		if _, err2 := leaf.Verify(opts); err2 == nil {
+			return nil
+		}
+	}
+	if pinnedLeaf(leaf.Raw, pinned) && peerNameOK(leaf, host) {
+		return nil
+	}
+	return err
+}
+
+func pinnedLeaf(raw []byte, pinned [][]byte) bool {
+	for _, der := range pinned {
+		if bytes.Equal(raw, der) {
+			return true
+		}
+	}
+	return false
+}
+
+func peerNameOK(cert *x509.Certificate, name string) bool {
+	if err := cert.VerifyHostname(name); err == nil {
+		return true
+	}
+	return len(cert.DNSNames) == 0 && len(cert.IPAddresses) == 0 && strings.EqualFold(cert.Subject.CommonName, name)
+}
+
+func certificateExpired(err error) bool {
+	var invalid x509.CertificateInvalidError
+	return errors.As(err, &invalid) && invalid.Reason == x509.Expired
 }
 
 // Send submits the archived RFC822 bytes.
@@ -56,14 +178,9 @@ func (c *Client) Send(ctx context.Context, msg message.Outbound) (provider.Resul
 	if c.InsecureSkipVerify {
 		return provider.Result{}, provider.Permanent("smtp", "certificate verification cannot be disabled", 0)
 	}
-	cfg := c.tlsConfig()
-	if c.CABundle != "" {
-		pem, err := os.ReadFile(c.CABundle)
-		roots := x509.NewCertPool()
-		if err != nil || !roots.AppendCertsFromPEM(pem) {
-			return provider.Result{}, provider.Permanent("smtp", "invalid private CA bundle", 0)
-		}
-		cfg.RootCAs = roots
+	cfg, cfgErr := c.tlsConfig()
+	if cfgErr != nil {
+		return provider.Result{}, cfgErr
 	}
 	if c.TLSMode != "none" && c.TLSMode != "tls" && c.TLSMode != "starttls" {
 		return provider.Result{}, provider.Permanent("smtp", "invalid TLS mode", 0)

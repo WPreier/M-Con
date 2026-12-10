@@ -178,6 +178,8 @@ type Provider struct {
 	Port                   int      `yaml:"port"`
 	TLSMode                string   `yaml:"tls_mode"`
 	TLSInsecureSkipVerify  bool     `yaml:"tls_insecure_skip_verify"`
+	TLSAllowExpired        bool     `yaml:"tls_allow_expired"`
+	TLSServerName          string   `yaml:"tls_server_name"`
 	TLSCABundle            string   `yaml:"tls_ca_bundle"`
 	Username               string   `yaml:"username"`
 	HELO                   string   `yaml:"helo"`

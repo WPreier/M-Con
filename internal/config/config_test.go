@@ -48,6 +48,24 @@ func TestPlaintextSMTPOnlyLoopback(t *testing.T) {
 	}
 }
 
+func TestAllowExpiredDoesNotBlockStartup(t *testing.T) {
+	dir := t.TempDir()
+	cfg, sec := Local(dir)
+	cfg.Providers.Items["relay"] = Provider{
+		Type: "smtp", Host: "smtp.example", Port: 587, TLSMode: "starttls", TLSAllowExpired: true, Timeout: cfg.Queue.Lease,
+	}
+	if err := Validate(cfg, sec); err != nil {
+		t.Fatal(err)
+	}
+	cfg.Providers.Items["relay"] = Provider{
+		Type: "smtp", Host: "smtp.example", Port: 587, TLSMode: "starttls", TLSInsecureSkipVerify: true, Timeout: cfg.Queue.Lease,
+	}
+	err := Validate(cfg, sec)
+	if err == nil || !strings.Contains(err.Error(), "cannot disable certificate verification") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestRejectsBadTimeoutPolicy(t *testing.T) {
 	dir := t.TempDir()
 	cfg, sec := Local(dir)

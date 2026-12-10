@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-12-10
+
+### Changed
+
+- SMTP `tls_allow_expired: true` akzeptiert ein bereits abgelaufenes Relay-Zertifikat. Kette und Servername bleiben geprüft. Ein Zertifikat, das bytegenau in `tls_ca_bundle` liegt, gilt auch ohne CA-Bit, wenn der Name passt. `tls_server_name` trennt den geprüften Namen von der Wahl-Adresse. Noch nicht gültige Zertifikate bleiben ein Fehler. `tls_insecure_skip_verify` verhindert den Start weiterhin.
+- Operator docs aligned with 0.2.7: HMAC v2 and webhook v2 canonical strings, 32-byte secrets, SMTP `tls_ca_bundle` instead of verification bypass, `allow_external_content` for external spam.
+
 ## [0.2.7] - 2026-12-10
 
 ### Security

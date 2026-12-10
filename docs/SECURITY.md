@@ -40,13 +40,13 @@ M-Con implementiert **kein** RSA- und **kein** ECDSA-Signieren/-Verschlüsseln i
 
 | Einsatz | Algorithmus | Ort | Bewertung |
 |---|---|---|---|
-| Public-API-Signatur | HMAC-SHA256 (Body-Hash SHA-256) | `internal/auth` | aktuell, empfohlen für Shared-Secret-APIs |
+| Public-API-Signatur | HMAC-SHA256 **v2** (`mcon-request-v2`, kein v1) | `internal/auth` | Pflicht ab 0.2.7 |
 | Webhook-Signatur | HMAC-SHA256 (`sha256=…`) | `internal/webhook` | aktuell |
 | Inhalts-/Body-Hashes | SHA-256 | `internal/service`, `internal/message` | aktuell (Integrität, nicht Geheimhaltung) |
 | AWS SES SigV4 | HMAC-SHA256 (Protokollvorgabe) | `internal/provider/ses` | von AWS vorgeschrieben |
 | Admin-Token-Vergleich | `hmac.Equal` (konstante Zeit) | `internal/auth` | korrekt |
 | Listener-TLS | Go `crypto/tls`, `MinVersion: TLS 1.2` | `internal/app` | Standard; Zertifikat-Algorithmus = PEM (oft RSA-2048 / ECDSA P-256) |
-| SMTP-Client-TLS | TLS ≥ 1.2; optional `tls_insecure_skip_verify` | `internal/provider/smtp` | Verify überspringen nur intern, dokumentiertes Risiko |
+| SMTP-Client-TLS | TLS ≥ 1.2; optional `tls_ca_bundle` und `tls_allow_expired` | `internal/provider/smtp` | Ablaufdatum darf ignoriert werden. Kette und Name bleiben Pflicht. Vollständiges Abschalten der Prüfung verhindert den Start |
 | OAuth-Token | HTTPS zu IdP (TLS der Gegenstelle) | `internal/provider/oauth` | keine eigene asymmetrische Crypto |
 
 ### RSA und ECDSA
@@ -61,7 +61,7 @@ M-Con implementiert **kein** RSA- und **kein** ECDSA-Signieren/-Verschlüsseln i
 
 1. TLS-Listener: Zertifikate mit **ECDSA P-256** oder **Ed25519** ausstellen, wo möglich (Let's Encrypt liefert oft ECDSA; manuell/eigene CA: Ed25519 bevorzugen).
 2. RSA-2048-Zertifikate weiter akzeptieren (Go/TLS), aber bei Erneuerung nicht mehr neu ausstellen.
-3. `tls_insecure_skip_verify` nur intern; Ziel: gültige interne CA statt Skip.
+3. Interne SMTP-CAs über `tls_ca_bundle`. `tls_allow_expired` nur, solange das Zertifikat abgelaufen und sonst vertrauenswürdig ist. Ziel bleibt ein gültiges Zertifikat. `tls_insecure_skip_verify` verhindert den Start.
 4. Regelmäßig `scripts/security-report.sh` und CI-`security`-Job.
 
 Beispiel Ed25519-Keypair (eigene CA / selbst signiert zum Test):

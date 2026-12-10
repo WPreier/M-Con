@@ -24,17 +24,20 @@ Jede öffentliche Anfrage trägt:
 - `X-MCon-Nonce` (8–128 Zeichen, einmalig im Nonce-Fenster)
 - `X-MCon-Signature` (hex HMAC-SHA256)
 
-Kanonische Zeichenkette, Felder durch `\n` getrennt:
+Ab 0.2.7 gilt nur noch **HMAC v2** (kein v1-Fallback). Felder UTF-8, mit `\n` getrennt, ohne abschließendes LF:
 
 ```
+mcon-request-v2
+KEY_ID
 METHOD
 PATH
 TIMESTAMP
 NONCE
+IDEMPOTENCY_KEY
 hex(sha256(body))
 ```
 
-`METHOD` wird großgeschrieben. `PATH` ist der URL-Pfad ohne Query. Ein GET signiert den SHA-256 der leeren Nutzlast (`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`).
+`METHOD` wird großgeschrieben. `PATH` ist der URL-Pfad ohne Query. `IDEMPOTENCY_KEY` ist bei GET leer. HMAC-Secrets müssen mindestens 32 Byte lang sein. Ein GET signiert den SHA-256 der leeren Nutzlast (`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`).
 
 `POST /v1/messages` verlangt zusätzlich `Idempotency-Key` (1–200 Zeichen aus `A-Za-z0-9._:-`). Dieselbe Kombination aus Client, Key und Body-Hash liefert die erste Antwort mit HTTP 200. Ein anderer Body zum selben Key liefert 409.
 
@@ -92,7 +95,19 @@ Bearer-Token: `Authorization: Bearer <admin.token>`. Ohne Token erreichbar sind 
 
 ## Webhooks
 
-Ist `webhook_url` gesetzt, legt der Dienst Events `accepted`, `blocked`, `sent`, `dead` und `cancelled` in eine Outbox. Der POST trägt `X-MCon-Signature: sha256=<hex hmac des Bodys>` mit dem Webhook-Secret.
+Ist `webhook_url` gesetzt, legt der Dienst Events `accepted`, `blocked`, `sent`, `dead` und `cancelled` in eine Outbox. Signatur **webhook v2** (HMAC-SHA256, Header `X-MCon-Signature: sha256=<hex>`), Canonical ohne abschließendes LF:
+
+```
+mcon-webhook-v2
+CLIENT
+EVENT
+EVENT_ID
+TIMESTAMP
+ENDPOINT
+hex(sha256(body))
+```
+
+Empfänger müssen Signatur, Zeitfenster und Deduplizierung selbst prüfen. Kein Legacy-MAC nur über den Body.
 
 ## mcon-ctl
 
