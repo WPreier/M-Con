@@ -75,7 +75,7 @@ func TestFailoverAndTimeout(t *testing.T) {
 		APIKey: func() string { return "key" },
 		Cfg: func() config.Spam {
 			return config.Spam{
-				Enabled: true, Mode: "failover", Timeout: config.Duration(time.Second),
+				Enabled: true, Mode: "failover", AllowExternalContent: true, Timeout: config.Duration(time.Second),
 				OnTimeout: "block", OnError: "block", Threshold: 0.8,
 				Ollama:     config.Ollama{BaseURL: ollama.URL, Model: "m", Timeout: config.Duration(30 * time.Millisecond)},
 				OpenRouter: config.OpenRouter{BaseURL: open.URL, Model: "m", Timeout: config.Duration(time.Second)},
@@ -117,6 +117,16 @@ func TestOllamaTimeoutPolicy(t *testing.T) {
 	}}
 	dec, err := p.Evaluate(context.Background(), Input{Subject: "s", Text: "t"})
 	if err != nil || dec.Action != "block" || dec.Engine != "timeout" {
+		t.Fatalf("%+v %v", dec, err)
+	}
+}
+
+func TestExternalContentDeniedByDefault(t *testing.T) {
+	p := &Pipeline{Cfg: func() config.Spam {
+		return config.Spam{Enabled: true, Mode: "failover", OnError: "send"}
+	}}
+	dec, err := p.Evaluate(context.Background(), Input{Text: "synthetic"})
+	if err != nil || dec.Action != "block" || dec.Engine != "policy" {
 		t.Fatalf("%+v %v", dec, err)
 	}
 }

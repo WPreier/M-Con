@@ -62,7 +62,8 @@ circuit_breaker:
 
 spam:
   enabled: true
-  mode: failover
+  mode: ollama
+  allow_external_content: false # external content requires separately approved data flow
   timeout: 8s
   on_timeout: send
   on_error: send

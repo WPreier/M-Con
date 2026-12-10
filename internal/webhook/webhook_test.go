@@ -15,6 +15,7 @@ package webhook
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -32,10 +33,24 @@ func TestSignedDeliveryAndRetry(t *testing.T) {
 	}
 	defer st.Close()
 	var hits atomic.Int32
-	var sig string
+	var sig, eventID string
+	secret := "test-only-webhook-secret-32-bytes"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
 		sig = r.Header.Get("X-MCon-Signature")
+		body, err := io.ReadAll(r.Body)
+		if err != nil || r.Header.Get("X-MCon-Signature-Version") != "2" || r.Header.Get("X-MCon-Event-ID") == "" {
+			t.Error("invalid webhook metadata")
+		}
+		currentID := r.Header.Get("X-MCon-Event-ID")
+		if eventID != "" && eventID != currentID {
+			t.Error("retry changed event identity")
+		}
+		eventID = currentID
+		want := SignV2(secret, r.Header.Get("X-MCon-Client"), r.Header.Get("X-MCon-Event"), currentID, r.Header.Get("X-MCon-Timestamp"), "http://"+r.Host, body)
+		if sig != want {
+			t.Error("webhook signature mismatch")
+		}
 		if hits.Load() == 1 {
 			http.Error(w, "no", http.StatusBadGateway)
 			return
@@ -43,7 +58,6 @@ func TestSignedDeliveryAndRetry(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer srv.Close()
-	secret := "webhook-secret-value"
 	d := &Dispatcher{
 		Store: st,
 		HTTP:  srv.Client(),
@@ -77,7 +91,7 @@ func TestSignedDeliveryAndRetry(t *testing.T) {
 	if hits.Load() != 2 {
 		t.Fatalf("hits %d", hits.Load())
 	}
-	if sig != Sign(secret, mustPayload(t, st)) && sig == "" {
+	if sig == "" || eventID == "" {
 		t.Fatal("missing signature")
 	}
 }

@@ -77,6 +77,9 @@ func TestExampleFilesValidate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Example secrets are deliberately invalid placeholders; use a synthetic key
+	// only for the configuration validation test.
+	sec.Clients["website"] = ClientSecret{HMACSecret: "test-only-hmac-secret-value-32-bytes"}
 	if err := Validate(cfg, sec); err != nil {
 		t.Fatal(err)
 	}

@@ -28,6 +28,7 @@ import (
 
 	"mcon/internal/auth"
 	"mcon/internal/id"
+	"mcon/internal/provider/httpx"
 )
 
 // Options selects the public and admin endpoints.
@@ -45,7 +46,7 @@ func (o Options) client() *http.Client {
 	if o.HTTP != nil {
 		return o.HTTP
 	}
-	return &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: o.Insecure, MinVersion: tls.VersionTLS12}}}
+	return &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}}
 }
 
 // Send posts a message body to the public API.
@@ -156,6 +157,12 @@ func Version(ctx context.Context, opt Options) (string, error) {
 }
 
 func (o Options) signed(ctx context.Context, method, path string, body []byte, idem string) (*http.Response, error) {
+	if o.Insecure {
+		return nil, fmt.Errorf("TLS verification cannot be disabled")
+	}
+	if err := httpx.ValidateEndpoint(o.PublicURL); err != nil {
+		return nil, err
+	}
 	req, err := http.NewRequestWithContext(ctx, method, join(o.PublicURL, path), bytes.NewReader(body))
 	if err != nil {
 		return nil, err
@@ -173,17 +180,23 @@ func (o Options) signed(ctx context.Context, method, path string, body []byte, i
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	return o.client().Do(req)
+	return httpx.NoRedirectClient(o.client()).Do(req)
 }
 
 func (o Options) admin(ctx context.Context, method, path string, body []byte) (string, error) {
+	if o.Insecure {
+		return "", fmt.Errorf("TLS verification cannot be disabled")
+	}
+	if err := httpx.ValidateEndpoint(o.AdminURL); err != nil {
+		return "", err
+	}
 	req, err := http.NewRequestWithContext(ctx, method, join(o.AdminURL, path), bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Authorization", "Bearer "+o.AdminToken)
 	req.Header.Set("Content-Type", "application/json")
-	res, err := o.client().Do(req)
+	res, err := httpx.NoRedirectClient(o.client()).Do(req)
 	if err != nil {
 		return "", err
 	}

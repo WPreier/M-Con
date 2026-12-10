@@ -19,16 +19,17 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
-	"mcon/internal/provider/httpx"
 	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"mcon/internal/logging"
 	"mcon/internal/metrics"
+	"mcon/internal/provider/httpx"
 	"mcon/internal/store"
 )
 
@@ -49,6 +50,13 @@ func Sign(secret string, body []byte) string {
 	mac := hmac.New(sha256.New, []byte(secret))
 	_, _ = mac.Write(body)
 	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
+}
+
+// SignV2 authenticates delivery metadata and the exact body digest.
+func SignV2(secret, client, event, eventID, timestamp, endpoint string, body []byte) string {
+	sum := sha256.Sum256(body)
+	canonical := strings.Join([]string{"mcon-webhook-v2", client, event, eventID, timestamp, endpoint, hex.EncodeToString(sum[:])}, "\n")
+	return Sign(secret, []byte(canonical))
 }
 
 // Emit queues an event when the client has a webhook URL.
@@ -101,8 +109,13 @@ func (d *Dispatcher) deliver(ctx context.Context, row store.Webhook, now time.Ti
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-MCon-Event", row.Event)
-	req.Header.Set("X-MCon-Signature", Sign(secret, body))
-	req.Header.Set("X-MCon-Timestamp", strconv.FormatInt(now.Unix(), 10))
+	eventID := strconv.FormatInt(row.ID, 10)
+	ts := strconv.FormatInt(now.Unix(), 10)
+	req.Header.Set("X-MCon-Client", row.ClientKey)
+	req.Header.Set("X-MCon-Event-ID", eventID)
+	req.Header.Set("X-MCon-Signature-Version", "2")
+	req.Header.Set("X-MCon-Signature", SignV2(secret, row.ClientKey, row.Event, eventID, ts, url, body))
+	req.Header.Set("X-MCon-Timestamp", ts)
 	if err := httpx.ValidateEndpoint(url); err != nil {
 		d.fail(ctx, row, now, "invalid webhook endpoint")
 		return

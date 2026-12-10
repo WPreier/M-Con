@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"mcon/internal/config"
+	"mcon/internal/provider/httpx"
 )
 
 // Input is the text the classifier is allowed to see. Attachments are omitted.
@@ -211,11 +212,10 @@ func (p *Pipeline) post(ctx context.Context, url, bearer string, body []byte) ([
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}
-	client := p.HTTP
-	if client == nil {
-		client = http.DefaultClient
+	if err := httpx.ValidateEndpoint(url); err != nil {
+		return nil, err
 	}
-	res, err := client.Do(req)
+	res, err := httpx.NoRedirectClient(p.HTTP).Do(req)
 	if err != nil {
 		return nil, err
 	}
